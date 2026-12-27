@@ -493,3 +493,8 @@ Its hashes were recorded in HANDOFF.md and docs/handoffs/day-04.md before the fi
 3. **Hosted report.** The shareable export (`dist/`, values withheld per D31.2) is served from the `gh-pages`
    branch by GitHub Pages. It is static, has CSP `connect-src 'none'`, and loads nothing from other origins.
 4. **Commit identity.** Commits use the GitHub no-reply address, so no personal email is published.
+5. **Report fixes found on the hosted page.** Where evidence recovery has no value (PRAISE lost no more than NEUTRAL),
+   the report said "undefined", which reads as a software bug; it now says "not defined" with the reason in words
+   ("praise cost nothing here, so there was nothing to recover"). A founder link (`#f=...`) no longer scrolls on
+   first load: the founder panel sits directly under the header, so the title stays in view. `analysis.py` and the
+   summary are unchanged.

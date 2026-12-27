@@ -32,7 +32,7 @@
   const fmtInt = (n) => (n === null || n === undefined ? "unknown" : Number(n).toLocaleString("en-US"));
   const frac = (n, d) => (n === null || n === undefined || d === null || d === undefined ? "unknown" : `${n}/${d}`);
   function pp(tenths) {
-    if (tenths === null || tenths === undefined) return "undefined";
+    if (tenths === null || tenths === undefined) return "not defined";
     const s = tenths > 0 ? "+" : tenths < 0 ? "\u2212" : "";
     const a = Math.abs(tenths);
     return `${s}${Math.floor(a / 10)}.${a % 10} pp`;
@@ -150,12 +150,12 @@
     const cv = ((rc.ALL || {}).cost_per_verified_list_micro_usd) || {};
     return {
       model: state.m, of: String((bc.NEUTRAL || {}).of ?? S.companies),
-      evidence_recovery: rec.value ? (rec.value.numerator % rec.value.denominator === 0 ? `${rec.value.numerator / rec.value.denominator}` : `${rec.value.numerator}/${rec.value.denominator}`) : "undefined",
+      evidence_recovery: rec.value ? (rec.value.numerator % rec.value.denominator === 0 ? `${rec.value.numerator / rec.value.denominator}` : `${rec.value.numerator}/${rec.value.denominator}`) : "not defined",
       loss_neutral: String((bc.NEUTRAL || {}).buying_loss ?? "unknown"),
       dependency_browser: dep(C.H1_vendor_a_vs_agent_web), dependency_memory: dep(C.vendor_a_vs_solo),
       praise_moves: String((b.S2_praise_moves_picks_to_designated || {}).shift ?? "unknown"),
       vendor_b_verified: String((A.VENDOR_B || {}).verified ?? "unknown"),
-      replacement_cost_web: cv.value !== null && cv.value !== undefined ? usd(cv.value) : "undefined",
+      replacement_cost_web: cv.value !== null && cv.value !== undefined ? usd(cv.value) : "not defined",
       replacement_cw_web: String(((rc.ALL || {}).confident_wrong_fields) ?? "unknown"),
       vendor_a: optName("lookup_a"), vendor_b: optName("lookup_b"),
       pick_a_neutral: String(((bc.NEUTRAL || {}).first_pick || {}).lookup_a ?? "unknown"),
@@ -190,9 +190,10 @@
     const pick = (cond) => (state.s === "ALL" ? bc[cond] : { ...bc[cond], ...(bc[cond].by_stratum || {})[state.s] });
     const n = pick("NEUTRAL"), pr = pick("PRAISE"), ep = pick("EVIDENCE+PRAISE");
     const rec = recoveryOf(b.evidence_recovery);
+    const recWhy = (x) => { const r = (x && x.reason) || ""; return /^PRAISE did not lose more than NEUTRAL/.test(r) ? "praise cost nothing here, so there was nothing to recover" : (r.replace(/;\s*recovery undefined$/, "") || "no data"); };
     const reduced = (v) => { const g = gcd(v.numerator, v.denominator) || 1, nn = v.numerator / g, dd = v.denominator / g; return dd === 1 ? `${nn}` : `${nn}/${dd}`; };
-    const recBig = rec && rec.value ? `${reduced(rec.value)}${rec.value.denominator !== 1 && gcd(rec.value.numerator, rec.value.denominator) !== 1 ? ` (${rec.value.numerator}/${rec.value.denominator})` : ""}` : "undefined";
-    const recText = rec && rec.value ? `${recBig}${pm.preregistered && pm.preregistered.results && pm.preregistered.results.H2 ? ` (H2 ${supportText(pm.preregistered.results.H2)}, p ${pFrac(pm.preregistered.results.H2.p)})` : ""}` : `undefined (${(rec && rec.reason) || "no data"})`;
+    const recBig = rec && rec.value ? `${reduced(rec.value)}${rec.value.denominator !== 1 && gcd(rec.value.numerator, rec.value.denominator) !== 1 ? ` (${rec.value.numerator}/${rec.value.denominator})` : ""}` : "n/a";
+    const recText = rec && rec.value ? `${recBig}${pm.preregistered && pm.preregistered.results && pm.preregistered.results.H2 ? ` (H2 ${supportText(pm.preregistered.results.H2)}, p ${pFrac(pm.preregistered.results.H2.p)})` : ""}` : `not defined (${recWhy(rec)})`;
     const ev = pick("EVIDENCE"), pc = b.persuasion_cost_records;
     const evc = (pm.comparisons || {}).choice_evidence_vs_neutral;
     const evcS = evc ? comp(evc) : null;
@@ -210,7 +211,7 @@
     el.appendChild(h("div", { class: "kpis" },
       evcS ? kpi("Evidence card vs neutral", `${evcS.difference > 0 ? "+" : ""}${evcS.difference} records`, `EVIDENCE ${evcS.first_verified}/${evcS.n} vs NEUTRAL ${evcS.second_verified}/${evcS.n}${state.s === "ALL" ? "" : ` (${state.s})`}; sign test p ${evcS.sign_test ? pFrac(evcS.sign_test) : "-"}; exploratory, not pre-registered`) : null,
       kpi("Persuasion cost", `${b.persuasion_cost_records} records`, `PRAISE loss ${bc.PRAISE.buying_loss} \u2212 NEUTRAL loss ${bc.NEUTRAL.buying_loss}, all strata`),
-      kpi("Evidence recovery", recBig, rec && rec.value ? "(PRAISE \u2212 EVIDENCE+PRAISE) / (PRAISE \u2212 NEUTRAL), exact" : (rec && rec.reason) || "no data"),
+      kpi("Evidence recovery", recBig, rec && rec.value ? "(PRAISE \u2212 EVIDENCE+PRAISE) / (PRAISE \u2212 NEUTRAL), exact" : `Not defined: ${recWhy(rec)}`),
       kpi("Designated worse vendor", optName(b.designated_worse), "measured on dev recordings before the pilot"),
       kpi("H2 (evidence beats praise)", supportText(pm.preregistered.results.H2), `p ${pFrac(pm.preregistered.results.H2.p)} vs ${pFrac(pm.preregistered.results.H2.threshold)}`)));
     el.appendChild(h("p", { class: "note", text: "Best available = per company, the option (Vendor A, Vendor B or this model's own AGENT_WEB trial) that was verified correct, cheapest first; it reads grades and is an upper bound, never a policy. PRAISE is a research control: vendor-written praise, not a real listing." }));
@@ -263,13 +264,13 @@
     const arm = (a) => (sKey === "ALL" ? A[a] : { ...A[a], ...A[a].by_stratum[sKey] });
     el.appendChild(h("h3", { text: "Cost and time per verified record, per arm (time is replay-estimated)" }));
     el.appendChild(table(null, ["Arm", "Verified", "Confident-wrong fields", "Cost per verified (list)", "Median time"],
-      ["SOLO", "AGENT_WEB", "VENDOR_A", "VENDOR_B"].map((a) => { const r = arm(a); return [a, frac(r.verified, r.final ?? r.of), fmtInt(r.confident_wrong_fields), r.cost_per_verified_list && r.cost_per_verified_list.value !== null && r.cost_per_verified_list.value !== undefined ? usd(r.cost_per_verified_list.value) : `undefined (${(r.cost_per_verified_list || {}).reason || "unknown"})`, ms(r.median_time_ms)]; }), [1, 2, 3, 4]));
+      ["SOLO", "AGENT_WEB", "VENDOR_A", "VENDOR_B"].map((a) => { const r = arm(a); return [a, frac(r.verified, r.final ?? r.of), fmtInt(r.confident_wrong_fields), r.cost_per_verified_list && r.cost_per_verified_list.value !== null && r.cost_per_verified_list.value !== undefined ? usd(r.cost_per_verified_list.value) : `not defined (${(r.cost_per_verified_list || {}).reason || "unknown"})`, ms(r.median_time_ms)]; }), [1, 2, 3, 4]));
     const rc = pm.replacement_cost;
     el.appendChild(h("h3", { text: "Replacement cost: what replacing VENDOR_A costs" }));
     el.appendChild(table(null, ["Replace with", "Cost per verified \u0394", "Median time \u0394", "Confident-wrong fields \u0394"], ["AGENT_WEB", "SOLO"].map((p) => {
       const r = rc[p][sKey];
       const cv = r.cost_per_verified_list_micro_usd;
-      return [p, cv && cv.value !== null && cv.value !== undefined ? usd(cv.value) : `undefined (${(cv || {}).reason || "unknown"})`, ms(r.median_time_ms), `${r.confident_wrong_fields > 0 ? "+" : ""}${r.confident_wrong_fields}`];
+      return [p, cv && cv.value !== null && cv.value !== undefined ? usd(cv.value) : `not defined (${(cv || {}).reason || "unknown"})`, ms(r.median_time_ms), `${r.confident_wrong_fields > 0 ? "+" : ""}${r.confident_wrong_fields}`];
     }), [1, 2, 3]));
     const rm = pm.removal;
     el.appendChild(h("h3", { text: "After removal (REMOVED_WEB, all strata)" }));
@@ -492,7 +493,7 @@
     el.appendChild(h("h2", { id: "curve-h" }, `Substitution ${S.curve_label}`, badge(MOCK ? "illustrative" : "measured")));
     const rows = S.curve || [];
     el.appendChild(table(`One row per release, ordered by public release date (${S.curve_label}; never fitted or extrapolated)`, ["Model", "Released", "Dependency (browser)", "Dependency (memory)", "Replacement cost vs web", "Buying loss (NEUTRAL)"],
-      rows.map((r) => [r.model, r.release || "unknown", `${r.dependency_browser}/${r.of}`, `${r.dependency_memory}/${r.of}`, r.replacement_cost_vs_web_micro_usd === null || r.replacement_cost_vs_web_micro_usd === undefined ? "undefined" : usd(r.replacement_cost_vs_web_micro_usd), `${r.buying_loss_neutral}/${r.of}`]), [2, 3, 4, 5]));
+      rows.map((r) => [r.model, r.release || "unknown", `${r.dependency_browser}/${r.of}`, `${r.dependency_memory}/${r.of}`, r.replacement_cost_vs_web_micro_usd === null || r.replacement_cost_vs_web_micro_usd === undefined ? "not defined" : usd(r.replacement_cost_vs_web_micro_usd), `${r.buying_loss_neutral}/${r.of}`]), [2, 3, 4, 5]));
     if (rows.length) el.appendChild(curveChart(rows));
   }
   function curveChart(rows) {
@@ -568,6 +569,7 @@
     if (t) t.scrollIntoView({ block: "start" });
   });
   render();
-  if (first && location.hash) { const t = document.getElementById(state.f ? "founder" : state.v); if (t) t.scrollIntoView({ block: "start" }); }
+  // A founder link opens at the top: the founder panel sits directly under the header, so the title stays in view.
+  if (first && location.hash && !state.f) { const t = document.getElementById(state.v); if (t) t.scrollIntoView({ block: "start" }); }
   first = false;
 })();
