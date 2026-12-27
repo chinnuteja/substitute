@@ -1,5 +1,6 @@
-# Frozen data must keep its exact bytes (LF, no BOM) so the SHA-256 holds on every OS.
-data/*.csv -text
-data/*.json text eol=lf
+# Frozen data must keep its exact bytes so every pinned SHA-256 holds on every OS and git setting.
+# Everything under data/ is stored byte for byte (no line-ending conversion on any OS or git setting): the
+# grader pins hashes of these exact bytes (e.g. hq_aliases.json, D26), and some were written with CRLF (D33).
+data/** -text
 *.py text eol=lf
 *.md text eol=lf

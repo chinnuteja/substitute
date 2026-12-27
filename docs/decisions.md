@@ -498,3 +498,11 @@ Its hashes were recorded in HANDOFF.md and docs/handoffs/day-04.md before the fi
    ("praise cost nothing here, so there was nothing to recover"). A founder link (`#f=...`) no longer scrolls on
    first load: the founder panel sits directly under the header, so the title stays in view. `analysis.py` and the
    summary are unchanged.
+
+## D33 (2026-12-27): data/ is stored byte for byte
+
+A fresh clone of the public repository failed 2 of 293 tests. `data/hq_aliases.json` was written with CRLF line
+endings, and its pinned SHA-256 (2a1cfbd5…121d, D26; used by every pilot grade) is over those bytes, but
+`.gitattributes` forced LF on checkout. The listing files had no rule, so a Windows clone with `core.autocrlf=true`
+turned them into CRLF and the evidence-card rebuild test no longer matched. `.gitattributes` now marks `data/**` as
+`-text`: git stores and checks out the exact bytes graded in the pilot. No pin, file or expected value changed.
