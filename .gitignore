@@ -24,3 +24,6 @@ __pycache__/
 
 # Shareable report bundle (generated)
 share/
+
+# Stray duplicate of docs/plan-history/SUBSTITUTE_7_DAY_BUILD_v2.0.md (D32)
+/#*Seven-day engineerin.txt
