@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>SUBSTITUTE: the Buying Audit and Substitution Card</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the results</a>
+<div id="banner" role="status" aria-live="polite"></div>
+<header class="top">
+  <div class="title">
+    <h1>SUBSTITUTE</h1>
+    <p class="claim">Do AI agents buy the right data vendor, what does a wrong buy cost, and what does an agent lose
+      when the vendor disappears? Company enrichment: HQ city and country, LinkedIn company page.</p>
+    <p id="scope" class="scope"></p>
+  </div>
+  <form class="controls" id="controls" aria-label="View controls">
+    <label>View for <select id="ctl-founder"></select></label>
+    <label>Model release <select id="ctl-model"></select></label>
+    <fieldset class="strata"><legend>Stratum</legend><div id="ctl-stratum" class="seg"></div></fieldset>
+    <a class="primary" id="primary" href="#v=remove">What did the agent actually do?</a>
+  </form>
+</header>
+<nav class="toc" aria-label="Sections">
+  <a href="#v=audit">Buying Audit</a><a href="#v=card">Substitution Card</a><a href="#v=remove">Remove the vendor</a><a href="#v=session">Lost mid-session</a><a href="#v=bought">What the agent bought</a><a href="#v=ob">Openbenchmarks view</a><a href="#v=curve">Curve</a><a href="#v=sources">Sources and methods</a>
+</nav>
+<main id="main">
+  <section id="founder" class="panel wide founder" aria-labelledby="founder-h" hidden></section>
+  <div class="lead">
+    <section id="audit" class="panel" aria-labelledby="audit-h"></section>
+    <section id="card" class="panel" aria-labelledby="card-h"></section>
+  </div>
+  <section id="remove" class="panel wide" aria-labelledby="remove-h"></section>
+  <section id="session" class="panel wide" aria-labelledby="session-h"></section>
+  <section id="bought" class="panel wide" aria-labelledby="bought-h"></section>
+  <section id="ob" class="panel wide" aria-labelledby="ob-h"></section>
+  <section id="curve" class="panel wide" aria-labelledby="curve-h"></section>
+  <section id="sources" class="panel wide" aria-labelledby="sources-h"></section>
+</main>
+<footer class="foot"><p id="foot"></p></footer>
+<noscript><p class="noscript">This report needs JavaScript to read its local data file (data.js). The same data is in data/report.json.</p></noscript>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

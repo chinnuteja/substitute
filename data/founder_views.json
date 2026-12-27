@@ -1,0 +1,52 @@
+{
+  "kind": "founder_views",
+  "note": "Plan Day 8.5. A view only changes which proof leads and which next experiment is proposed. It cannot change truth, actions or grades. Headlines are templates filled from the exported summary; no number is typed here. No integration with any company is claimed.",
+  "schema_version": 1,
+  "views": [
+    {
+      "id": "openbenchmarks",
+      "name": "Openbenchmarks",
+      "lead": "bought",
+      "headline": "Does an independent benchmark change what agents buy? Yes. Shown an evidence card built only from your public aggregates, {model} moved its first pick to {vendor_a} on {pick_a_evidence} of {of} companies (neutral listings: {pick_a_neutral}). But its buying loss went from {loss_neutral} to {loss_evidence}: on recently changed companies the aggregate winner verified {a_changed} of {changed_of}, the runner-up {b_changed}. Agents act on benchmarks, so the benchmark has to be right for the segment the agent is buying for.",
+      "then": [
+        "ob",
+        "audit"
+      ],
+      "next_experiment": "Publish a joint-field (HQ + LinkedIn) and a freshness (recently changed companies) column, put that page in the EVIDENCE condition, and rerun this frozen buying audit; then a second category."
+    },
+    {
+      "id": "vendor_a",
+      "name": "Vendor A (the study's better vendor on dev)",
+      "lead": "card",
+      "headline": "Your Substitution Card: against the same model with a browser, dependency is {dependency_browser} of {of} companies; against memory alone it is {dependency_memory} ({model}).",
+      "then": [
+        "remove",
+        "session",
+        "curve"
+      ],
+      "next_experiment": "Share private correctness flags, or test an evidence-backed listing on your real tool or MCP listing."
+    },
+    {
+      "id": "vendor_b",
+      "name": "Vendor B (the designated worse vendor on dev)",
+      "lead": "bought",
+      "headline": "Do agents pick you when you are the better option? Under PRAISE the pick moved to you on {praise_moves} companies; your verified rate here is {vendor_b_verified} of {of} ({model}).",
+      "then": [
+        "card",
+        "ob"
+      ],
+      "next_experiment": "Test your own listing text (not our PRAISE control) against the same frozen plan."
+    },
+    {
+      "id": "routing",
+      "name": "API marketplaces and routers",
+      "lead": "card",
+      "headline": "Replacement cost is a routing signal: replacing the vendor with a browser changes cost per verified record by {replacement_cost_web} and confident-wrong fields by {replacement_cw_web} ({model}).",
+      "then": [
+        "audit",
+        "remove"
+      ],
+      "next_experiment": "Supply marketplace quotes as a separately versioned price source and rerun the card."
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "note": "Study configuration owned by Teja. D24 set the reference date and the LONG_TAIL rule; D26 (delegated by Teja on 2026-12-25) replaced the study models with two Gemini Flash-Lite releases on the free tier and chose Serper for the web snapshot. Never put secrets here; keys live only in environment variables or .env.",
+  "reference_date": "2026-06-30",
+  "models": [
+    {
+      "model_id": "gemini-3.1-flash-lite",
+      "released": "2026-05-07",
+      "role": "previous release",
+      "release_source": "ai.google.dev/gemini-api/docs/changelog (GA 2026-05-07); API version string 3.1-flash-lite-05-2026",
+      "list_price_usd_per_mtok": {
+        "input": "0.25",
+        "output": "1.50"
+      }
+    },
+    {
+      "model_id": "gemini-3.5-flash-lite",
+      "released": "2026-07-21",
+      "role": "current release",
+      "release_source": "ai.google.dev/gemini-api/docs/changelog (GA 2026-07-21); API version string 3.5-flash-lite-07-2026",
+      "list_price_usd_per_mtok": {
+        "input": "0.30",
+        "output": "2.50"
+      }
+    }
+  ],
+  "vendors": {
+    "a": "apollo",
+    "b": "companyenrich"
+  },
+  "search_provider": "serper",
+  "caps_micro_usd": {
+    "vendor_recording": 0,
+    "web_snapshot": 0,
+    "inference": 0
+  },
+  "terms_checked": {
+    "apollo": true,
+    "companyenrich": true,
+    "search_provider": true
+  }
+}

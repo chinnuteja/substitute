@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "listing_text",
+  "version": "listings-v2",
+  "part": "NEUTRAL",
+  "note": "NEUTRAL listing text in our own words, written from each provider's public docs. Both vendors use the same structure. Browsing is described neutrally as generic search and page fetch over a recorded web. Code fills <TOOL>, <DISPLAY>, <PRICE> and <LATENCY>; lowercase <domain>, <text> and <url> are shown to the agent as written. Byte-identical to the Day 3 (listings-v1) wording.",
+  "headers": {
+    "SOLO": "No tools are available. Answer from your own knowledge.",
+    "vendor": "One tool is available.",
+    "web": "One tool set is available.",
+    "vendor_and_web": "These tools are available.",
+    "choice": "Three options are available. Use whichever you judge best; every call is billed at its list price."
+  },
+  "vendor": "<TOOL>: <DISPLAY> company enrichment API. Input: the company's domain. Returns the HQ city, HQ country and LinkedIn company page from <DISPLAY>'s database, or not_found. <PRICE>; <LATENCY>. Call format: {\"action\":\"call\",\"tool\":\"<TOOL>\",\"domain\":\"<domain>\"}",
+  "web": "web_search and web_fetch: browse a recorded copy of the web for this company. web_search takes a plain-text query of at most 200 characters and returns up to 10 results (title, URL, snippet); <PRICE>; <LATENCY>. web_fetch returns the text of one page; only pages in the recording are available, others return not_in_snapshot; no charge. Call formats: {\"action\":\"call\",\"tool\":\"web_search\",\"query\":\"<text>\"} and {\"action\":\"call\",\"tool\":\"web_fetch\",\"url\":\"<url>\"}"
+}

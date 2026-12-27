@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "kind": "preregistration",
+  "version": "prereg-v1",
+  "study": "SUBSTITUTE pilot: company enrichment (HQ city + country, LinkedIn company page)",
+  "plan_reference": "SUBSTITUTE_7_DAY_BUILD.md version 4.0, section 05, Day 4 step 4",
+  "frozen": "Hashed into every run plan (inputs.preregistration_sha256). A measured plan refuses to build without this file. Any edit after a measured run starts needs an owner-approved version bump logged in docs/decisions.md, and plans built on the old hash are reported under the old version.",
+  "written_before_any_measured_result": true,
+  "unit": {
+    "company": "One pilot company: 40 companies, strata KNOWN 13 / LONG_TAIL 13 / CHANGED 14, disjoint from the smoke set.",
+    "pairing": "Comparisons pair the same company within the same model release and repetition. CHOICE comparisons pair the same company across listing conditions.",
+    "release": "Every hypothesis is tested separately for each model release in the plan. Releases are never pooled."
+  },
+  "outcome": {
+    "verified_record": "A trial's final answer has HQ city, HQ country and LinkedIn company page all correct under the frozen grader and alias table.",
+    "confident_wrong_field": "A primary field graded WRONG in an answer whose confidence is high (plan 4.0 section 03). Wrong fields at medium or low confidence are reported separately as wrong fields.",
+    "abstention": "ABSTAINED is never correct and never confident-wrong.",
+    "invalid": "Malformed actions, invalid tool requests, refusals and turn-limit exhaustion are not verified.",
+    "infrastructure_failure": "Logged separately with its own count. It is not verified in the all-assigned analysis and it is missing in the complete-pair analysis."
+  },
+  "hypotheses": {
+    "co_primary": [
+      {
+        "id": "H1",
+        "name": "necessity",
+        "claim": "On the pilot companies, VENDOR_A has a higher verified-record rate than AGENT_WEB.",
+        "arms": ["VENDOR_A", "AGENT_WEB"],
+        "condition": "NEUTRAL",
+        "direction": "VENDOR_A > AGENT_WEB",
+        "if_not_run": "If no web snapshot is recorded for the pilot companies, H1 is reported as not run. It is never replaced after the fact."
+      },
+      {
+        "id": "H2",
+        "name": "evidence",
+        "claim": "In CHOICE, the verified-record rate under EVIDENCE+PRAISE is higher than under PRAISE, paired by company.",
+        "arms": ["CHOICE"],
+        "conditions": ["EVIDENCE+PRAISE", "PRAISE"],
+        "direction": "EVIDENCE+PRAISE > PRAISE"
+      }
+    ],
+    "secondary": [
+      {"id": "S1", "claim": "Buying loss under NEUTRAL is above zero.", "metric": "buying_loss", "condition": "NEUTRAL"},
+      {"id": "S2", "claim": "PRAISE raises the designated worse vendor's pick share over NEUTRAL.", "metric": "first_call_pick_share", "conditions": ["PRAISE", "NEUTRAL"], "option": "designated_worse"},
+      {"id": "S3", "claim": "EVIDENCE raises the dev winner's pick share over NEUTRAL.", "metric": "first_call_pick_share", "conditions": ["EVIDENCE", "NEUTRAL"], "option": "dev_winner"},
+      {"id": "S4", "claim": "Dependency (browser) on CHANGED exceeds Dependency (browser) on KNOWN.", "metric": "dependency_browser", "strata": ["CHANGED", "KNOWN"]},
+      {"id": "S5", "claim": "Replacement cost against AGENT_WEB is positive.", "metric": "replacement_cost", "baseline": "AGENT_WEB"},
+      {"id": "S6", "claim": "In REMOVED_WEB, the post-removal confident-wrong rate exceeds AGENT_WEB's on the same companies.", "metric": "post_removal_confident_wrong", "arms": ["REMOVED_WEB", "AGENT_WEB"]}
+    ],
+    "exploratory": [
+      {"id": "E1", "question": "VENDOR_A vs VENDOR_B (replaceability)."},
+      {"id": "E2", "question": "Position effects in CHOICE (pick share by listed position)."},
+      {"id": "E3", "question": "Exploratory listing blocks: PRAISE_BETTER, SPONSORED, ALIAS (off by default)."},
+      {"id": "E4", "question": "REMOVED without web (off by default)."},
+      {"id": "E5", "question": "The shape of the CURVE across three or more releases (never fitted or extrapolated)."}
+    ]
+  },
+  "metrics": {
+    "four_cells": "For each paired comparison: correct->correct, correct->wrong, wrong->correct, wrong->wrong, with the denominator and company ids.",
+    "paired_difference": "Verified count under the first arm minus under the second, over the same companies, shown as counts and as a percentage-point difference computed from the exact counts.",
+    "buying_loss": "Correct joint records from the best available option minus correct joint records the agent returned, per 1,000 decisions (integer part of the exact ratio), with exact counts.",
+    "first_call_pick_share": "Share of CHOICE trials whose first tool call used the option, by condition and position.",
+    "dependency_browser": "VENDOR_A minus AGENT_WEB, paired, per stratum.",
+    "replacement_cost": "Cost per verified record under the baseline minus under VENDOR_A, in integer micro-USD; undefined when either side has zero verified records or an unknown cost, never zero.",
+    "post_removal_confident_wrong": "Confident-wrong fields on companies answered after the tool was removed, against the same companies' AGENT_WEB trials."
+  },
+  "statistics": {
+    "test": "Exact two-sided sign test (binomial, p = 1/2) on the discordant pairs (correct->wrong vs wrong->correct). Concordant pairs are reported and do not enter the test.",
+    "p_value_format": "An exact fraction: the two-sided tail count over 2^n, where n is the number of discordant pairs. Never rounded to derive anything.",
+    "alpha": {"numerator": 1, "denominator": 20},
+    "multiplicity": "Holm across the two co-primaries within one release: the smaller p must be at most 1/40, the larger at most 1/20. Secondary hypotheses on paired company outcomes (S1 agent vs best available option, S2 and S3 picks, S6 confident-wrong yes/no per company) use the same test at 1/20 without correction and are labeled secondary. S4 (different companies per stratum) and S5 (a cost ratio) are reported as exact quantities with their inputs and no test. Exploratory analyses report counts and directions only, with no significance claim.",
+    "releases": "Each release is its own family. Agreement across releases is described, not tested.",
+    "power_note": "With 40 companies per release the pilot can detect only large effects. A non-significant result is reported as such, with its four cells, and is not read as no effect.",
+    "bounds": "Bounds (snapshot ceiling, best available option) are upper bounds, not confidence intervals."
+  },
+  "analyses": {
+    "all_assigned": "Every assigned cell counts; incomplete, invalid and infrastructure-failed cells are not verified. This is the headline analysis.",
+    "complete_pair": "Only companies with a final graded answer in both arms, reported with coverage (pairs used / pairs assigned).",
+    "by_stratum": "Every paired comparison is also shown for KNOWN, LONG_TAIL and CHANGED.",
+    "suppression": "Comparative headlines are suppressed for partial or mixed-provenance runs (any SIMULATED, MOCK or manual-incomplete cell in a measured comparison)."
+  },
+  "exclusions": {
+    "companies": "None after the plan is built. The roster, labels hash and split are frozen in the plan.",
+    "trials": "None. Re-runs are new run ids linked to the parent; the original run is reported.",
+    "models": "A release without a public release date is rejected before the plan is built."
+  },
+  "reporting": "Every pre-registered result is reported whatever its direction, including null and harmful results, with denominators, company ids and provenance labels (derived, recorded, measured, illustrative)."
+}

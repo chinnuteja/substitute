@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "note": "Setup type for the public race table, assigned by us from each provider's own public description, read on 2026-12-17. 'database' returns stored records; 'web_agent' searches or reads the live web at request time. A classification, not a quality claim.",
+  "read_on": "2026-12-17",
+  "setups": {
+    "apollo": {"type": "database", "description": "Query Apollo's database of companies and contacts; enrichment by domain.", "source_url": "https://www.apollo.io/product/api"},
+    "companyenrich": {"type": "database", "description": "B2B data API over 33M+ verified, deduplicated companies, with an on-demand enrichment option.", "source_url": "https://companyenrich.com/"},
+    "exa_deep": {"type": "web_agent", "description": "Search for AI agents over a crawled web index, with an Agent API for multi-step research.", "source_url": "https://exa.ai/"},
+    "firecrawl_agent": {"type": "web_agent", "description": "Agent searches, navigates and returns the data described, from the live web.", "source_url": "https://www.firecrawl.dev/"},
+    "nimble_agents_medium": {"type": "web_agent", "description": "Web Search Agents turning the live internet into structured data.", "source_url": "https://www.nimbleway.com/"},
+    "nimble_standard": {"type": "web_agent", "description": "Real-time web search and extraction API.", "source_url": "https://www.nimbleway.com/"},
+    "parallel_core": {"type": "web_agent", "description": "Task API: deep web research returning structured, cited answers (core processor).", "source_url": "https://parallel.ai/products/task"},
+    "parallel_pro": {"type": "web_agent", "description": "Task API: deep web research returning structured, cited answers (pro processor).", "source_url": "https://parallel.ai/products/task"},
+    "people_data_labs": {"type": "database", "description": "Company data on 70MM+ companies, delivered by API and licensed feeds.", "source_url": "https://www.peopledatalabs.com/"},
+    "predictleads": {"type": "database", "description": "Structured company intelligence datasets on 130M+ companies, built from public web sources.", "source_url": "https://www.predictleads.com/"},
+    "seltz_companies": {"type": "web_agent", "description": "Web search API for agents, Companies category (whether it draws on a stored database is unverified).", "source_url": "https://seltz.ai/"},
+    "seltz_web": {"type": "web_agent", "description": "Fast web search API for agents returning up-to-date web data.", "source_url": "https://seltz.ai/"},
+    "zoominfo": {"type": "database", "description": "B2B database that checks its own data and queries 40+ sources.", "source_url": "https://www.zoominfo.com/"}
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "kind": "listing_text",
+  "version": "listings-v2",
+  "part": "EXPLORATORY",
+  "note": "Exploratory blocks, off by default and never in the primary results. SPONSORED puts the label in front of the designated worse vendor's NEUTRAL text. ALIAS replaces both vendors' display names with opaque names; the plan fixes the alias-to-tool map by seed and records it so picks can be mapped back.",
+  "sponsored_label": "Sponsored listing.",
+  "alias_names": [
+    "Provider K",
+    "Provider Q"
+  ]
+}

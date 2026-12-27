@@ -1,0 +1,26 @@
+# Run ledgers, caches, raw vendor payloads: never committed
+runs/*
+!runs/.gitkeep
+
+# Labels are read only by the grader and never committed (rule 11)
+truth/*
+!truth/SOURCE.md
+!truth/schema.json
+!truth/README.md
+
+# Generated report
+dist/
+dist-*/
+
+# Python
+__pycache__/
+*.pyc
+*.tmp
+
+# Secrets
+.env
+.env.*
+*.key
+
+# Shareable report bundle (generated)
+share/

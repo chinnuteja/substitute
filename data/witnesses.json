@@ -1,0 +1,15 @@
+{
+  "label": "Illustrative, same field totals",
+  "source": "SUBSTITUTE_7_DAY_BUILD.md section 05, Day 1 hard gates (Witnesses at 7 cents)",
+  "note": "Hand-chosen hypothetical cohorts for the headline case. Verified feasible by substitute/witnesses.py. Not the private rows.",
+  "cases": {
+    "hq-linkedin-07": {
+      "max_ms": 200,
+      "budget_cents": 1700,
+      "worlds": [
+        {"label": "World 1", "joints": {"apollo": 730, "companyenrich": 630}},
+        {"label": "World 2", "joints": {"apollo": 780, "companyenrich": 620}}
+      ]
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "version": "q1",
+  "note": "Fixed web-snapshot query set (plan 3.0 section 04). Changing anything here changes its hash and therefore every plan fingerprint.",
+  "templates": [
+    "{name} headquarters",
+    "{name} linkedin",
+    "{domain}",
+    "{name} company"
+  ],
+  "results_per_query": 10,
+  "fetch_top_results_per_query": 3,
+  "fetch_company_pages": ["homepage", "about", "contact"],
+  "max_page_chars": 20000,
+  "max_page_bytes": 2000000
+}

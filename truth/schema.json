@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "kind": "label_file_contract",
+  "note": "Column contract for truth/labels.csv, enforced by `python -m substitute truth validate`. UTF-8 CSV, header row, exactly these columns in any order. tests/test_truth.py checks this file against the validator.",
+  "rows": {"total": 60, "per_stratum": {"KNOWN": 20, "LONG_TAIL": 20, "CHANGED": 20}},
+  "columns": [
+    {"name": "domain", "required": true, "format": "bare lowercase hostname without www., unique"},
+    {"name": "name", "required": true, "format": "text"},
+    {"name": "stratum", "required": true, "format": "KNOWN | LONG_TAIL | CHANGED"},
+    {"name": "stratum_rule_note", "required": false, "format": "text"},
+    {"name": "hq_city", "required": true, "format": "text"},
+    {"name": "hq_country", "required": true, "format": "ISO 3166-1 alpha-2, uppercase"},
+    {"name": "hq_source_1", "required": true, "format": "http(s) URL"},
+    {"name": "hq_source_2", "required": true, "format": "http(s) URL, distinct from hq_source_1"},
+    {"name": "linkedin_url", "required": true, "format": "LinkedIn company page URL (/company/...)"},
+    {"name": "linkedin_url_alternates", "required": false, "format": "LinkedIn company page URLs separated by ;"},
+    {"name": "linkedin_source_1", "required": true, "format": "http(s) URL"},
+    {"name": "linkedin_source_2", "required": true, "format": "http(s) URL, distinct from linkedin_source_1"},
+    {"name": "changed_on", "required": false, "format": "YYYY-MM-DD; required for CHANGED and on or after the reference date; before it for other strata"},
+    {"name": "change_source_url", "required": false, "format": "http(s) URL; required for CHANGED"},
+    {"name": "labeled_by", "required": true, "format": "the human labeler's name, never a model"},
+    {"name": "labeled_on", "required": true, "format": "YYYY-MM-DD"},
+    {"name": "notes", "required": false, "format": "text"}
+  ],
+  "text_rules": "Text cells must not contain control characters or start with = + - @."
+}

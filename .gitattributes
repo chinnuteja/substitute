@@ -1,0 +1,5 @@
+# Frozen data must keep its exact bytes (LF, no BOM) so the SHA-256 holds on every OS.
+data/*.csv -text
+data/*.json text eol=lf
+*.py text eol=lf
+*.md text eol=lf
