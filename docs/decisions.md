@@ -506,3 +506,11 @@ endings, and its pinned SHA-256 (2a1cfbd5…121d, D26; used by every pilot grade
 `.gitattributes` forced LF on checkout. The listing files had no rule, so a Windows clone with `core.autocrlf=true`
 turned them into CRLF and the evidence-card rebuild test no longer matched. `.gitattributes` now marks `data/**` as
 `-text`: git stores and checks out the exact bytes graded in the pilot. No pin, file or expected value changed.
+
+## D34 (2026-12-28): repository moved to Teja's personal GitHub account
+
+The D32 push went to the wrong GitHub account, a work account that happened to be the active login, without Teja
+being asked which account to use. That copy was made private and its Pages site removed. The repository and
+report now live at github.com/chinnuteja/substitute and chinnuteja.github.io/substitute. Commits were re-authored
+with that account's no-reply address. Rule going forward: before any push, confirm the target account and owner
+with Teja; never assume the active `gh` login.

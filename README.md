@@ -9,8 +9,8 @@ vendors, choosing freely among all three under four listing texts, and losing th
 session. Every vendor and web response was recorded once and is replayed for every trial. Each record is graded
 against hand labels, and every number regenerates offline.
 
-**Live report:** <https://tejatribli.github.io/substitute/> · Openbenchmarks view:
-<https://tejatribli.github.io/substitute/#f=openbenchmarks> (static page, no tracking, answer values withheld).
+**Live report:** <https://chinnuteja.github.io/substitute/> · Openbenchmarks view:
+<https://chinnuteja.github.io/substitute/#f=openbenchmarks> (static page, no tracking, answer values withheld).
 
 ![The report, Openbenchmarks view](docs/img/report-openbenchmarks-view.png)
 

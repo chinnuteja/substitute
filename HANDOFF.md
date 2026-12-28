@@ -7,7 +7,7 @@
 |---|---|
 | **Software** | Complete. 293 tests OK, `tests/bruteforce.py` exit 0, `doctor --offline` ok, `reproduce` 22/22 PASS |
 | **Measured study** | Pilot complete: 2 Gemini releases × 40 companies, audited 10/10, replay-verified 680/680, independently recounted |
-| **Share-readiness** | Public (D32): repo github.com/TejaTribli/substitute, live report tejatribli.github.io/substitute (values withheld), zip `share/SUBSTITUTE-report.zip`. Outreach is sent by Teja |
+| **Share-readiness** | Public (D32): repo github.com/chinnuteja/substitute, live report chinnuteja.github.io/substitute (values withheld), zip `share/SUBSTITUTE-report.zip`. Outreach is sent by Teja |
 
 ## Mandate
 On 2026-12-25 Teja handed over every remaining judgment ("finish this as perfect as possible", auto mode) with
@@ -16,7 +16,7 @@ free tiers only, Apollo paid spend at most about $1-2. Never publish, push or co
 Teja asked for everything pending to be finished until the product is ready to send.
 
 ## State
-- **Repository.** Committed and pushed to github.com/TejaTribli/substitute (public, `main`); report on `gh-pages` (D32).
+- **Repository.** Committed and pushed to github.com/chinnuteja/substitute (public, `main`); report on `gh-pages` (D32).
 - **Snapshot SHA-256:** 14acf2ef5608a9513db4906aeeeb5dbb9280025992e16f9bcecc5e4dfbff3f5f.
 - **Labels (D25):** human-labeled, VALID, sha256 182adc64…0572, 60 rows (dev 20, pilot 40), reference date
   2026-06-30 (D26).
