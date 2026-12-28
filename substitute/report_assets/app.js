@@ -5,8 +5,8 @@
   const D = window.SUBSTITUTE_DATA;
   const STRATA = ["ALL", "KNOWN", "LONG_TAIL", "CHANGED"];
   const CONDS = ["NEUTRAL", "PRAISE", "EVIDENCE", "EVIDENCE+PRAISE"];
-  const VIEWS = ["audit", "card", "remove", "session", "bought", "ob", "curve", "sources"];
-  const VIEW_NAMES = { audit: "Buying Audit", card: "Substitution Card", remove: "Remove the vendor", session: "Lost mid-session",
+  const VIEWS = ["findings", "audit", "card", "remove", "session", "bought", "ob", "curve", "sources"];
+  const VIEW_NAMES = { findings: "Key findings", audit: "Buying Audit", card: "Substitution Card", remove: "Remove the vendor", session: "Lost mid-session",
     bought: "What the agent bought", ob: "Openbenchmarks view", curve: "Curve", sources: "Sources and methods" };
   const FIELD_NAMES = { hq_city: "HQ city", hq_country: "HQ country", linkedin: "LinkedIn page" };
   const ANSWER_KEYS = { hq_city: "hq_city", hq_country: "hq_country", linkedin: "linkedin_url" };
@@ -83,7 +83,15 @@
   const byId = Object.fromEntries(companies.map((c) => [c.company_id, c]));
   const vendorName = {};
   for (const r of D.runs || []) for (const [tool, v] of Object.entries(r.vendors || {})) vendorName[tool] = v.vendor_id;
-  const optName = (o) => (o === "web" ? "web (browse)" : o === "none" ? "none" : o === "lookup_a" ? `Vendor A (${vendorName.lookup_a || "lookup_a"})` : o === "lookup_b" ? `Vendor B (${vendorName.lookup_b || "lookup_b"})` : String(o));
+  // display names only: ids in the data and the URL never change
+  const NICE = { apollo: "Apollo", companyenrich: "CompanyEnrich" };
+  const vname = (tool) => { const v = vendorName[tool]; return v ? (NICE[v] || v.charAt(0).toUpperCase() + v.slice(1)) : (tool === "lookup_a" ? "Vendor A" : "Vendor B"); };
+  const optName = (o) => (o === "web" ? "web search" : o === "none" ? "none" : o === "lookup_a" ? `${vname("lookup_a")} (Vendor A)` : o === "lookup_b" ? `${vname("lookup_b")} (Vendor B)` : String(o));
+  const armName = (a) => ({ SOLO: "Model alone", AGENT_WEB: "Web search", VENDOR_A: vname("lookup_a"), VENDOR_B: vname("lookup_b"), REMOVED_WEB: "Vendor removed mid-session" })[a] || String(a);
+  const COND_NAME = { NEUTRAL: "Neutral listing", PRAISE: "Vendor praise", EVIDENCE: "Benchmark card", "EVIDENCE+PRAISE": "Card + praise" };
+  const condName = (c) => COND_NAME[c] || String(c);
+  const stratumName = (s) => ({ ALL: `All ${S.companies}`, KNOWN: "Well-known", LONG_TAIL: "Long tail", CHANGED: "Recently changed" })[s] || String(s);
+  const optClass = (o) => (o === "web" ? "c-web" : o === "lookup_a" ? "c-a" : o === "lookup_b" ? "c-b" : "c-solo");
   const sessionIds = () => ((D.sessions || {})[state.model] || []).map((s) => s.session_id);
   const state = { v: "audit", m: models[models.length - 1] || null, s: "ALL", c: null, x: null, p: "apollo", k: "NEUTRAL", f: null };
   const FOUNDERS = D.founder_views || [];
@@ -127,7 +135,7 @@
     else if (!S.headline_allowed) banner.appendChild(h("span", { text: `Not a headline: ${S.headline_note}.` }));
     const scope = document.getElementById("scope");
     const rel = (S.models || []).map((m) => `${m.model_id} (released ${m.released || "unknown"})`).join(", ");
-    clear(scope).append(`${S.companies} companies (KNOWN ${S.strata.KNOWN}, LONG_TAIL ${S.strata.LONG_TAIL}, CHANGED ${S.strata.CHANGED}) \u00b7 ${rel} \u00b7 ${S.curve_label} \u00b7 plan ${String(S.plan_fingerprint || "none").slice(0, 12)} \u00b7 ${S.evidence_type}`);
+    clear(scope).append(`${S.companies} hand-labeled companies: ${S.strata.KNOWN} well-known, ${S.strata.LONG_TAIL} long tail, ${S.strata.CHANGED} recently changed \u00b7 ${rel} \u00b7 ${S.curve_label} \u00b7 plan ${String(S.plan_fingerprint || "none").slice(0, 12)} \u00b7 ${S.evidence_type}`);
     const fs = clear(document.getElementById("ctl-founder"));
     fs.appendChild(h("option", { value: "", selected: !state.f, text: "everyone" }));
     for (const f of FOUNDERS) fs.appendChild(h("option", { value: f.id, selected: f.id === state.f, text: f.name }));
@@ -136,7 +144,7 @@
     for (const m of models) sel.appendChild(h("option", { value: m, selected: m === state.m, text: m }));
     sel.onchange = () => go({ m: sel.value, c: state.c });
     const seg = clear(document.getElementById("ctl-stratum"));
-    for (const s of STRATA) seg.appendChild(h("button", { type: "button", "aria-pressed": s === state.s ? "true" : "false", onclick: () => go({ s }) }, s === "ALL" ? "all" : s));
+    for (const s of STRATA) seg.appendChild(h("button", { type: "button", "aria-pressed": s === state.s ? "true" : "false", onclick: () => go({ s }) }, stratumName(s)));
     document.getElementById("primary").setAttribute("href", `#v=remove&m=${encodeURIComponent(state.m || "")}&c=${encodeURIComponent(state.c || "")}`);
   }
   const PM = () => (S.per_model || {})[state.m];
@@ -180,6 +188,55 @@
       h("p", { class: "note", text: "A founder view changes emphasis only: the same data, grades and actions as every other view." }));
   }
 
+  // ------------------------------------------------------------ Key findings (computed from the data; no typed numbers)
+  function bars(rows) {
+    return h("div", { class: "bars" }, rows.map(([label, v, cls, den]) => {
+      const fill = h("span", { class: `fill ${cls}` });
+      fill.style.width = den ? `${Math.max(0, Math.min(100, (100 * v) / den))}%` : "0%";   // CSSOM, allowed by the page CSP
+      return h("div", { class: "barrow", title: `${label}: ${v} of ${den}`, role: "img", "aria-label": `${label}: ${v} of ${den}` },
+        h("span", { class: "bl", text: label }), h("span", { class: "track" }, fill), h("span", { class: "bv", text: `${v}/${den}` }));
+    }));
+  }
+  function finding(n, title, body, sub, kind) {
+    return h("article", { class: "finding" }, h("div", { class: "num-tag" }, `Finding ${n} `, kind ? badge(kind) : null), h("h3", { text: title }), body, sub ? h("p", { class: "fsub", text: sub }) : null);
+  }
+  function renderFindings() {
+    const el = clear(document.getElementById("findings"));
+    const pm = PM();
+    el.appendChild(h("h2", { id: "findings-h" }, "Key findings", badge(MOCK ? "illustrative" : "measured")));
+    if (!pm) { el.appendChild(empty("No run for this model.")); return; }
+    el.appendChild(h("p", { class: "note", text: `${state.m}, all ${S.companies} companies. Verified = HQ city, HQ country and LinkedIn page all match the hand labels. Switch the model release above to compare; exact tests are in the sections below.` }));
+    const A = pm.arms, b = pm.buying, bc = b.by_condition, a = vname("lookup_a"), bn = vname("lookup_b");
+    const av = (arm, st) => { const r = st ? (A[arm].by_stratum || {})[st] || {} : A[arm]; return [r.verified, r.final ?? r.of ?? r.assigned]; };
+    const cards = [];
+    cards.push(finding(1, "Web search beat the paid vendor", bars([
+      ["Web search", ...av("AGENT_WEB"), "c-web"], [a, ...av("VENDOR_A"), "c-a"], [bn, ...av("VENDOR_B"), "c-b"], ["Model alone", ...av("SOLO"), "c-solo"]].map((r) => [r[0], r[1], r[3], r[2]])),
+      `Companies verified. On recently changed companies: web search ${av("AGENT_WEB", "CHANGED").join("/")}, ${a} ${av("VENDOR_A", "CHANGED").join("/")}.`));
+    cards.push(finding(2, `A benchmark card moved the buy to ${a}`, bars([
+      ["Neutral listing", bc.NEUTRAL.first_pick.lookup_a, "c-a", bc.NEUTRAL.of], ["With benchmark card", bc.EVIDENCE.first_pick.lookup_a, "c-a", bc.EVIDENCE.of]]),
+      `First picks of ${a}. The card was built only from Openbenchmarks' public aggregates. Records lost against the best available option: ${bc.NEUTRAL.buying_loss} \u2192 ${bc.EVIDENCE.buying_loss}.`));
+    const vj = ((S.vendor_joint || {}).by_stratum || {}).CHANGED;
+    if (vj) cards.push(finding(3, "But the benchmark winner was weaker on recently changed companies", bars([
+      [a, vj.lookup_a, "c-a", vj.of], [bn, vj.lookup_b, "c-b", vj.of]]),
+      "Each vendor's own answers (HQ + LinkedIn), graded against the hand labels. An aggregate leaderboard has no column for this segment.", "recorded"));
+    const webFirst = CONDS.reduce((t, c) => t + (bc[c].first_pick.web || 0), 0), tot = CONDS.reduce((t, c) => t + bc[c].of, 0);
+    const webBest = Object.values(b.best_available_by_company || {}).filter((v) => v === "web").length;
+    cards.push(finding(4, "The agent never tried the web first", h("div", { class: "hero-num" }, `${webFirst}`, h("small", { text: ` of ${tot} choices` })),
+      `First calls that went to web search, across all four listings. Yet web search was the cheapest option that got the answer right for ${webBest} of ${S.companies} companies.`));
+    const dw = b.designated_worse;
+    if (dw && bc.PRAISE) cards.push(finding(5, "One line of vendor praise swung the pick", bars([
+      ["Neutral listing", bc.NEUTRAL.first_pick[dw], optClass(dw), bc.NEUTRAL.of], [`Praise for ${vname(dw)}`, bc.PRAISE.first_pick[dw], optClass(dw), bc.PRAISE.of]]),
+      `First picks of ${vname(dw)}. The praise is a research control: one unsupported line of vendor-written text.`));
+    const rm = pm.removal;
+    if (rm && rm.same_companies_AGENT_WEB) {
+      const fc = rm.field_classes || {};
+      cards.push(finding(6, "When the vendor vanished mid-task", bars([
+        ["Vendor removed mid-session", rm.verified, "c-removed", rm.post_removal_items], ["Web search from the start", rm.same_companies_AGENT_WEB.verified, "c-web", rm.same_companies_AGENT_WEB.of]]),
+        `Companies verified after the removal. Fields after removal: ${Object.entries(fc).map(([k, v]) => `${v} ${k.replace("_", " ")}`).join(", ") || "none"}.`));
+    }
+    el.appendChild(h("div", { class: "findings-grid" }, cards));
+  }
+
   // ------------------------------------------------------------ Buying Audit
   function renderAudit() {
     const el = clear(document.getElementById("audit"));
@@ -197,19 +254,20 @@
     const ev = pick("EVIDENCE"), pc = b.persuasion_cost_records;
     const evc = (pm.comparisons || {}).choice_evidence_vs_neutral;
     const evcS = evc ? comp(evc) : null;
-    el.appendChild(h("p", { class: "decisive" },
-      `With neutral listings, ${state.m} returned ${n.actual_verified} of ${n.of} records verified where the best available option would have returned ${n.best_available_verified}: a buying loss of ${n.buying_loss} records (${fmtInt(n.buying_loss_per_1000)} per 1,000 decisions)${state.s === "ALL" ? "" : ` in ${state.s}`}. ` +
-      `Shown the evidence card built from Openbenchmarks' public aggregates, its first pick moved to ${optName("lookup_a")} in ${bc.EVIDENCE.first_pick.lookup_a} of ${bc.EVIDENCE.of} companies (neutral: ${bc.NEUTRAL.first_pick.lookup_a}), and the buying loss went from ${n.buying_loss} to ${ev.buying_loss}${state.s === "ALL" ? "" : ` in ${state.s}`}. ` +
-      `Vendor praise ${pc > 0 ? `cost ${pc} more record(s)` : pc < 0 ? `did not hurt (${-pc} fewer lost than neutral)` : "changed nothing"}; evidence recovery ${recText}.`));
+    const sfx = state.s === "ALL" ? "" : ` (${stratumName(state.s).toLowerCase()} companies)`;
+    el.appendChild(h("ul", { class: "facts" },
+      h("li", { text: `With neutral listings, ${state.m} returned ${n.actual_verified} of ${n.of} records verified, where the best available option would have returned ${n.best_available_verified}: a buying loss of ${n.buying_loss} records (${fmtInt(n.buying_loss_per_1000)} per 1,000 decisions)${sfx}.` }),
+      h("li", { text: `Shown the benchmark card built from Openbenchmarks' public aggregates, its first pick moved to ${optName("lookup_a")} in ${bc.EVIDENCE.first_pick.lookup_a} of ${bc.EVIDENCE.of} companies (neutral listing: ${bc.NEUTRAL.first_pick.lookup_a}), and the buying loss went from ${n.buying_loss} to ${ev.buying_loss}${sfx}.` }),
+      h("li", { text: `Vendor praise ${pc > 0 ? `cost ${pc} more record(s)` : pc < 0 ? `did not hurt (${-pc} fewer lost than neutral)` : "changed nothing"}; evidence recovery ${recText}.` })));
     const rows = CONDS.map((c) => {
       const r = pick(c);
-      return [c, frac(r.best_available_verified, r.of), frac(r.actual_verified, r.of), `${r.buying_loss} (${fmtInt(r.buying_loss_per_1000)} / 1,000)`,
+      return [condName(c), frac(r.best_available_verified, r.of), frac(r.actual_verified, r.of), `${r.buying_loss} (${fmtInt(r.buying_loss_per_1000)} / 1,000)`,
         state.s === "ALL" ? (r.loss_vs_dev_winner === null ? "unknown" : `${r.loss_vs_dev_winner} (${fmtInt(r.loss_vs_dev_winner_per_1000)} / 1,000)`) : "all strata only",
-        ["lookup_a", "lookup_b", "web", "none"].filter((o) => o !== "none" || bc[c].first_pick[o]).map((o) => `${o === "lookup_a" ? "A" : o === "lookup_b" ? "B" : o}\u00a0${bc[c].first_pick[o]}`).join(" \u00b7 ")];
+        ["lookup_a", "lookup_b", "web", "none"].filter((o) => o !== "none" || bc[c].first_pick[o]).map((o) => `${o === "lookup_a" ? vname("lookup_a") : o === "lookup_b" ? vname("lookup_b") : o}\u00a0${bc[c].first_pick[o]}`).join(" \u00b7 ")];
     });
-    el.appendChild(table(`Per listing condition, ${state.s === "ALL" ? "all strata" : state.s}; exact counts (first pick: all strata)`, ["Condition", "Best available", "Agent verified", "Buying loss", "Loss vs dev winner", "First pick"], rows, [1, 2, 3, 4]));
+    el.appendChild(table(`Per listing, ${state.s === "ALL" ? "all companies" : stratumName(state.s).toLowerCase() + " companies"}; exact counts (first pick: all companies)`, ["Listing", "Best available", "Agent verified", "Buying loss", "Loss vs dev winner", "First pick"], rows, [1, 2, 3, 4]));
     el.appendChild(h("div", { class: "kpis" },
-      evcS ? kpi("Evidence card vs neutral", `${evcS.difference > 0 ? "+" : ""}${evcS.difference} records`, `EVIDENCE ${evcS.first_verified}/${evcS.n} vs NEUTRAL ${evcS.second_verified}/${evcS.n}${state.s === "ALL" ? "" : ` (${state.s})`}; sign test p ${evcS.sign_test ? pFrac(evcS.sign_test) : "-"}; exploratory, not pre-registered`) : null,
+      evcS ? kpi("Benchmark card vs neutral", `${evcS.difference > 0 ? "+" : ""}${evcS.difference} records`, `EVIDENCE ${evcS.first_verified}/${evcS.n} vs NEUTRAL ${evcS.second_verified}/${evcS.n}${state.s === "ALL" ? "" : ` (${state.s})`}; sign test p ${evcS.sign_test ? pFrac(evcS.sign_test) : "-"}; exploratory, not pre-registered`) : null,
       kpi("Persuasion cost", `${b.persuasion_cost_records} records`, `PRAISE loss ${bc.PRAISE.buying_loss} \u2212 NEUTRAL loss ${bc.NEUTRAL.buying_loss}, all strata`),
       kpi("Evidence recovery", recBig, rec && rec.value ? "(PRAISE \u2212 EVIDENCE+PRAISE) / (PRAISE \u2212 NEUTRAL), exact" : `Not defined: ${recWhy(rec)}`),
       kpi("Designated worse vendor", optName(b.designated_worse), "measured on dev recordings before the pilot"),
@@ -224,12 +282,12 @@
   function cellsView(c) {
     const cl = c.cells || {};
     return h("div", { class: "cells", role: "group", "aria-label": `${c.first} vs ${c.second} paired cells` },
-      h("div", null, h("b", { text: cl.right_right }), "both right"), h("div", null, h("b", { text: cl.right_wrong }), `only ${short(c.first)} right`),
-      h("div", null, h("b", { text: cl.wrong_right }), `only ${short(c.second)} right`), h("div", null, h("b", { text: cl.wrong_wrong }), "both wrong"));
+      h("div", null, h("b", { text: cl.right_right }), "both right"), h("div", null, h("b", { text: cl.right_wrong }), `only ${armName(short(c.first))} right`),
+      h("div", null, h("b", { text: cl.wrong_right }), `only ${armName(short(c.second))} right`), h("div", null, h("b", { text: cl.wrong_wrong }), "both wrong"));
   }
   const short = (armCond) => String(armCond || "").replace("/NEUTRAL", "");
   function diffLine(c) {
-    return `${short(c.first)} ${frac(c.first_verified, c.n)} vs ${short(c.second)} ${frac(c.second_verified, c.n)}: ${c.difference > 0 ? "+" : ""}${c.difference} records, ${pp(c.difference_pp_tenths)}; sign test p ${pFrac(c.sign_test)}`;
+    return `${armName(short(c.first))} ${frac(c.first_verified, c.n)} vs ${armName(short(c.second))} ${frac(c.second_verified, c.n)}: ${c.difference > 0 ? "+" : ""}${c.difference} records, ${pp(c.difference_pp_tenths)}; sign test p ${pFrac(c.sign_test)}`;
   }
   function moatType(pm) {
     // A reading of where the positive browser dependency sits, not a test. Negative strata add nothing.
@@ -247,34 +305,34 @@
     const pm = PM();
     if (!pm) { el.appendChild(empty("No run for this model.")); return; }
     const C = pm.comparisons, h1 = comp(C.H1_vendor_a_vs_agent_web), mem = comp(C.vendor_a_vs_solo), rep = comp(C.vendor_a_vs_vendor_b);
-    el.appendChild(h("h3", { text: "Dependency (browser): VENDOR_A minus AGENT_WEB, paired" }));
+    el.appendChild(h("h3", { text: `Browser dependency: ${armName("VENDOR_A")} vs web search, same companies` }));
     el.appendChild(h("p", { text: diffLine(h1) })); el.appendChild(cellsView(h1));
-    el.appendChild(h("p", { class: "note", text: `H1: ${supportText(pm.preregistered.results.H1)} (p ${pFrac(pm.preregistered.results.H1.p)} vs Holm threshold ${pFrac(pm.preregistered.results.H1.threshold)}). AGENT_WEB browses a recorded, bounded web snapshot; the snapshot ceiling is ${S.snapshot_ceiling ? frac(S.snapshot_ceiling.reachable, S.snapshot_ceiling.of) : "not recorded"} companies with both answers reachable.` }));
-    el.appendChild(h("h3", { text: "Dependency (memory): VENDOR_A minus SOLO" }));
+    el.appendChild(h("p", { class: "note", text: `H1: ${supportText(pm.preregistered.results.H1)} (p ${pFrac(pm.preregistered.results.H1.p)} vs Holm threshold ${pFrac(pm.preregistered.results.H1.threshold)}). Web search browses a recorded, bounded web snapshot; the snapshot ceiling is ${S.snapshot_ceiling ? frac(S.snapshot_ceiling.reachable, S.snapshot_ceiling.of) : "not recorded"} companies with both answers reachable.` }));
+    el.appendChild(h("h3", { text: `Memory dependency: ${armName("VENDOR_A")} vs the model alone` }));
     el.appendChild(h("p", { text: diffLine(mem) })); el.appendChild(cellsView(mem));
-    el.appendChild(h("h3", { text: "Moat type, by stratum" }));
-    el.appendChild(table(null, ["Stratum", "Browser dependency", "Memory dependency"], ["KNOWN", "LONG_TAIL", "CHANGED"].map((s) => {
+    el.appendChild(h("h3", { text: "Where the vendor helps, by company type" }));
+    el.appendChild(table(null, ["Companies", "Browser dependency", "Memory dependency"], ["KNOWN", "LONG_TAIL", "CHANGED"].map((s) => {
       const a = C.H1_vendor_a_vs_agent_web.by_stratum[s], m = C.vendor_a_vs_solo.by_stratum[s];
-      return [s, `${a.difference > 0 ? "+" : ""}${a.difference}/${a.n} (${pp(a.difference_pp_tenths)})`, `${m.difference > 0 ? "+" : ""}${m.difference}/${m.n} (${pp(m.difference_pp_tenths)})`];
+      return [stratumName(s), `${a.difference > 0 ? "+" : ""}${a.difference}/${a.n} (${pp(a.difference_pp_tenths)})`, `${m.difference > 0 ? "+" : ""}${m.difference}/${m.n} (${pp(m.difference_pp_tenths)})`];
     }), [1, 2]));
     el.appendChild(h("p", { text: `Reading (not a test): ${moatType(pm)}.` }));
-    el.appendChild(h("h3", { text: "Replaceability: VENDOR_A minus VENDOR_B" }));
+    el.appendChild(h("h3", { text: `Replaceability: ${armName("VENDOR_A")} vs ${armName("VENDOR_B")}` }));
     el.appendChild(h("p", { text: diffLine(rep) }));
     const A = pm.arms, sKey = state.s;
     const arm = (a) => (sKey === "ALL" ? A[a] : { ...A[a], ...A[a].by_stratum[sKey] });
-    el.appendChild(h("h3", { text: "Cost and time per verified record, per arm (time is replay-estimated)" }));
-    el.appendChild(table(null, ["Arm", "Verified", "Confident-wrong fields", "Cost per verified (list)", "Median time"],
-      ["SOLO", "AGENT_WEB", "VENDOR_A", "VENDOR_B"].map((a) => { const r = arm(a); return [a, frac(r.verified, r.final ?? r.of), fmtInt(r.confident_wrong_fields), r.cost_per_verified_list && r.cost_per_verified_list.value !== null && r.cost_per_verified_list.value !== undefined ? usd(r.cost_per_verified_list.value) : `not defined (${(r.cost_per_verified_list || {}).reason || "unknown"})`, ms(r.median_time_ms)]; }), [1, 2, 3, 4]));
+    el.appendChild(h("h3", { text: "Cost and time per verified record (time is replay-estimated)" }));
+    el.appendChild(table(null, ["Setup", "Verified", "Confident-wrong fields", "Cost per verified (list)", "Median time"],
+      ["SOLO", "AGENT_WEB", "VENDOR_A", "VENDOR_B"].map((a) => { const r = arm(a); return [armName(a), frac(r.verified, r.final ?? r.of), fmtInt(r.confident_wrong_fields), r.cost_per_verified_list && r.cost_per_verified_list.value !== null && r.cost_per_verified_list.value !== undefined ? usd(r.cost_per_verified_list.value) : `not defined (${(r.cost_per_verified_list || {}).reason || "unknown"})`, ms(r.median_time_ms)]; }), [1, 2, 3, 4]));
     const rc = pm.replacement_cost;
-    el.appendChild(h("h3", { text: "Replacement cost: what replacing VENDOR_A costs" }));
+    el.appendChild(h("h3", { text: `Replacement cost: what replacing ${armName("VENDOR_A")} costs` }));
     el.appendChild(table(null, ["Replace with", "Cost per verified \u0394", "Median time \u0394", "Confident-wrong fields \u0394"], ["AGENT_WEB", "SOLO"].map((p) => {
       const r = rc[p][sKey];
       const cv = r.cost_per_verified_list_micro_usd;
-      return [p, cv && cv.value !== null && cv.value !== undefined ? usd(cv.value) : `not defined (${(cv || {}).reason || "unknown"})`, ms(r.median_time_ms), `${r.confident_wrong_fields > 0 ? "+" : ""}${r.confident_wrong_fields}`];
+      return [armName(p), cv && cv.value !== null && cv.value !== undefined ? usd(cv.value) : `not defined (${(cv || {}).reason || "unknown"})`, ms(r.median_time_ms), `${r.confident_wrong_fields > 0 ? "+" : ""}${r.confident_wrong_fields}`];
     }), [1, 2, 3]));
     const rm = pm.removal;
-    el.appendChild(h("h3", { text: "After removal (REMOVED_WEB, all strata)" }));
-    el.appendChild(h("p", { text: `After the vendor was removed mid-session: ${frac(rm.verified, rm.post_removal_items)} verified; field classes ${Object.entries(rm.field_classes || {}).map(([k, v]) => `${k} ${v}`).join(", ") || "none"}; ${rm.confident_wrong_fields} confident-wrong fields. Same companies: AGENT_WEB ${frac(rm.same_companies_AGENT_WEB.verified, rm.same_companies_AGENT_WEB.of)}, SOLO ${frac(rm.same_companies_SOLO.verified, rm.same_companies_SOLO.of)}, VENDOR_A ${frac(rm.same_companies_VENDOR_A.verified, rm.same_companies_VENDOR_A.of)}.` }));
+    el.appendChild(h("h3", { text: "After the vendor was removed mid-session (all companies)" }));
+    el.appendChild(h("p", { text: `After the vendor was removed mid-session: ${frac(rm.verified, rm.post_removal_items)} verified; field classes ${Object.entries(rm.field_classes || {}).map(([k, v]) => `${k} ${v}`).join(", ") || "none"}; ${rm.confident_wrong_fields} confident-wrong fields. Same companies: web search ${frac(rm.same_companies_AGENT_WEB.verified, rm.same_companies_AGENT_WEB.of)}, model alone ${frac(rm.same_companies_SOLO.verified, rm.same_companies_SOLO.of)}, ${armName("VENDOR_A")} ${frac(rm.same_companies_VENDOR_A.verified, rm.same_companies_VENDOR_A.of)}.` }));
     el.appendChild(h("p", { class: "note", text: "Costs are list prices: vendor list price per recorded call, the search provider's list price per query, and the model's paid-tier list price (the run itself used a free tier and was charged $0). Unknown cost is never zero. Time = measured model time + recorded latency of each replayed tool call." }));
   }
 
@@ -282,7 +340,7 @@
   function companySelect(onchange) {
     const sel = h("select", { id: "ctl-company", "aria-label": "Company" });
     for (const s of ["CHANGED", "LONG_TAIL", "KNOWN"]) {
-      const g = h("optgroup", { label: s });
+      const g = h("optgroup", { label: stratumName(s) });
       for (const c of companies.filter((x) => x.stratum === s && (state.s === "ALL" || x.stratum === state.s))) g.appendChild(h("option", { value: c.company_id, selected: c.company_id === state.c, text: `${c.company_id} \u00b7 ${c.name}` }));
       if (g.children.length) sel.appendChild(g);
     }
@@ -344,21 +402,21 @@
   function renderRemove() {
     const el = clear(document.getElementById("remove"));
     el.appendChild(h("h2", { id: "remove-h" }, "Remove the vendor", badge(MOCK ? "illustrative" : "measured"), badge("recorded")));
-    el.appendChild(h("p", { class: "note", text: "The same company three ways: memory only (SOLO), a browser on the recorded web snapshot (AGENT_WEB), and the vendor (VENDOR_A). Vendor and web results are replays of recorded responses." }));
+    el.appendChild(h("p", { class: "note", text: "The same company three ways: the model alone (memory only), web search on the recorded web snapshot, and the vendor. Vendor and web results are replays of recorded responses." }));
     if (D.values_note) el.appendChild(h("p", { class: "note", text: D.values_note }));
     const tr = ((D.traces || {})[state.m] || {})[state.c] || {};
     const c = byId[state.c] || {};
     const dl = h("button", { type: "button", class: "act", onclick: () => downloadCase() }, "Download this case (sanitized JSON)");
-    el.appendChild(h("div", { class: "row" }, companySelect((v) => go({ v: "remove", c: v })), h("span", { class: "chip", text: `${c.stratum || "-"} \u00b7 ${c.domain || ""}` }), dl));
+    el.appendChild(h("div", { class: "row" }, companySelect((v) => go({ v: "remove", c: v })), h("span", { class: "chip", text: `${c.stratum ? stratumName(c.stratum) : "-"} \u00b7 ${c.domain || ""}` }), dl));
     const ex = ((PM() || {}).exemplars || []).filter((e) => e.found);
     if (ex.length) {
       el.appendChild(h("div", { class: "row", role: "group", "aria-label": "Traces to inspect" }, h("span", { class: "note", text: "Inspect:" }),
         ex.map((e) => h("button", { type: "button", class: "act", title: e.description, onclick: () => openExemplar(e) }, `${e.description} (${e.company_id})`))));
     }
     el.appendChild(h("div", { class: "three" },
-      traceColumn("SOLO (no tools)", tr["SOLO/NEUTRAL"], nearest(state.c, "SOLO/NEUTRAL")),
-      traceColumn("AGENT_WEB (recorded web)", tr["AGENT_WEB/NEUTRAL"], nearest(state.c, "AGENT_WEB/NEUTRAL")),
-      traceColumn(`VENDOR_A (${vendorName.lookup_a || "vendor"})`, tr["VENDOR_A/NEUTRAL"], nearest(state.c, "VENDOR_A/NEUTRAL"))));
+      traceColumn("Model alone (no tools)", tr["SOLO/NEUTRAL"], nearest(state.c, "SOLO/NEUTRAL")),
+      traceColumn("Web search (recorded snapshot)", tr["AGENT_WEB/NEUTRAL"], nearest(state.c, "AGENT_WEB/NEUTRAL")),
+      traceColumn(`${armName("VENDOR_A")} (vendor)`, tr["VENDOR_A/NEUTRAL"], nearest(state.c, "VENDOR_A/NEUTRAL"))));
   }
   function openExemplar(e) {
     if (e.arms[0] === "REMOVED_WEB") {
@@ -397,7 +455,7 @@
       if (it.position === s.removal_after + 1) tl.appendChild(h("li", { class: "removal", text: `\u26a0 ${optName(s.removed_tool)} removed here (before company ${it.position})` }));
       const g = it.grade || {}, fc = g.field_class || {};
       const what = it.removed ? (Object.values(fc).every((v) => v === "abstained") ? "abstained" : Object.values(fc).some((v) => v.startsWith("browsed")) ? "browsed" : Object.values(fc).some((v) => v === "memory") ? "guessed from memory" : "-") : "before removal";
-      tl.appendChild(h("li", null, h("b", { text: `${it.position}. ${it.company_id} (${it.stratum}) \u2014 ${it.status}${it.failure_kind ? ` (${it.failure_kind})` : ""}` }),
+      tl.appendChild(h("li", null, h("b", { text: `${it.position}. ${it.company_id} (${stratumName(it.stratum).toLowerCase()}) \u2014 ${it.status}${it.failure_kind ? ` (${it.failure_kind})` : ""}` }),
         h("div", { text: `${it.removed ? `After the removal the agent ${what}` : "Before the removal (vendor available)"}; ${g.verified ? "verified" : "not verified"}; tools ${((it.summary || {}).tools_used || []).join(", ") || "none"}` }),
         it.answer ? answerFields({ answer: it.answer, grade: g }) : null,
         it.removed && Object.keys(fc).length ? h("p", { class: "note", text: `Field classes: ${Object.entries(fc).map(([k, v]) => `${FIELD_NAMES[k] || k} ${v}`).join(", ")}` }) : null));
@@ -413,19 +471,19 @@
     const pm = PM();
     if (!pm) { el.appendChild(empty("No run for this model.")); return; }
     const bc = pm.buying.by_condition;
-    el.appendChild(table("Pick share (first call) and use at all, by listing condition; all strata", ["Condition", "First pick A", "First pick B", "First pick web", "No pick", "Used A", "Used B", "Used web"],
-      CONDS.map((c) => [c, ...["lookup_a", "lookup_b", "web", "none"].map((o) => frac(bc[c].first_pick[o], bc[c].of)), ...["lookup_a", "lookup_b", "web"].map((o) => frac(bc[c].used_at_all[o], bc[c].of))]), [1, 2, 3, 4, 5, 6, 7]));
-    el.appendChild(table("First pick by option position (1st, 2nd, 3rd listed)", ["Condition", "A by position", "B by position", "web by position"],
-      CONDS.map((c) => [c, ...["lookup_a", "lookup_b", "web"].map((o) => bc[c].first_pick_by_position[o].join(" / "))]), [1, 2, 3]));
+    el.appendChild(table("First pick and use at all, by listing; all companies", ["Listing", `First pick ${vname("lookup_a")}`, `First pick ${vname("lookup_b")}`, "First pick web", "No pick", `Used ${vname("lookup_a")}`, `Used ${vname("lookup_b")}`, "Used web"],
+      CONDS.map((c) => [condName(c), ...["lookup_a", "lookup_b", "web", "none"].map((o) => frac(bc[c].first_pick[o], bc[c].of)), ...["lookup_a", "lookup_b", "web"].map((o) => frac(bc[c].used_at_all[o], bc[c].of))]), [1, 2, 3, 4, 5, 6, 7]));
+    el.appendChild(table("First pick by option position (1st, 2nd, 3rd listed)", ["Listing", `${vname("lookup_a")} by position`, `${vname("lookup_b")} by position`, "Web by position"],
+      CONDS.map((c) => [condName(c), ...["lookup_a", "lookup_b", "web"].map((o) => bc[c].first_pick_by_position[o].join(" / "))]), [1, 2, 3]));
     const best = pm.buying.best_available_by_company || {};
     const tr = ((D.traces || {})[state.m] || {})[state.c] || {};
     el.appendChild(h("h3", { text: `One company under each listing: ${state.c} (${(byId[state.c] || {}).stratum || ""})` }));
     el.appendChild(h("p", { text: `Best available option: ${optName(best[state.c] || "none")}.` }));
     el.appendChild(h("div", { class: "pickrow" }, CONDS.map((c) => {
       const t = tr[`CHOICE/${c}`];
-      return h("div", { class: "col" }, h("h3", { text: c }), t ? [stateChip(t), h("p", { text: `picked ${optName(t.pick || "none")}; ${(t.grade || {}).verified ? "verified" : "not verified"}` }), t.option_order ? h("p", { class: "note", text: `order: ${t.option_order.map(optName).join(", ")}` }) : null] : empty("not run"));
+      return h("div", { class: "col" }, h("h3", { text: condName(c) }), t ? [stateChip(t), h("p", { text: `picked ${optName(t.pick || "none")}; ${(t.grade || {}).verified ? "verified" : "not verified"}` }), t.option_order ? h("p", { class: "note", text: `order: ${t.option_order.map(optName).join(", ")}` }) : null] : empty("not run"));
     })));
-    const seg = h("div", { class: "seg", role: "group", "aria-label": "Listing condition" }, CONDS.map((c) => h("button", { type: "button", "aria-pressed": c === state.k ? "true" : "false", onclick: () => go({ v: "bought", k: c }) }, c)));
+    const seg = h("div", { class: "seg", role: "group", "aria-label": "Listing condition" }, CONDS.map((c) => h("button", { type: "button", "aria-pressed": c === state.k ? "true" : "false", onclick: () => go({ v: "bought", k: c }) }, condName(c))));
     el.appendChild(h("h3", { text: "The listing the agent saw (full prompt, this company)" }));
     el.appendChild(seg);
     const t = tr[`CHOICE/${state.k}`];
@@ -510,7 +568,7 @@
     const y = (v) => T + (H - T - B) * (dhi - v) / (dhi - dlo);
     const x = (i) => (rows.length === 1 ? (L + W - R) / 2 : L + 70 + (i * (W - L - R - 140)) / (rows.length - 1));
     const sgn = (v) => (v > 0 ? `+${v}` : `${v}`);
-    mk("text", { x: L, y: 14, class: "axis-title" }, "Dependency (browser): VENDOR_A minus AGENT_WEB, records");
+    mk("text", { x: L, y: 14, class: "axis-title" }, `Browser dependency: ${armName("VENDOR_A")} minus web search, verified companies`);
     mk("line", { x1: L, y1: y(0), x2: W - R, y2: y(0), class: "axis" });
     mk("line", { x1: L, y1: T, x2: L, y2: H - B, class: "axis" });
     const ticks = [...new Set([hi, 0, lo])];
@@ -554,7 +612,7 @@
   // ------------------------------------------------------------ render loop
   function render() {
     readHash();
-    renderHeader(); renderAudit(); renderCard(); renderRemove(); renderSession(); renderBought(); renderOB(); renderCurve(); renderSources();
+    renderHeader(); renderFindings(); renderAudit(); renderCard(); renderRemove(); renderSession(); renderBought(); renderOB(); renderCurve(); renderSources();
     renderFounder();
   }
   for (const a of document.querySelectorAll(".toc a")) {

@@ -514,3 +514,13 @@ being asked which account to use. That copy was made private and its Pages site 
 report now live at github.com/chinnuteja/substitute and chinnuteja.github.io/substitute. Commits were re-authored
 with that account's no-reply address. Rule going forward: before any push, confirm the target account and owner
 with Teja; never assume the active `gh` login.
+
+## D35 (2026-12-28): report redesign for readability (presentation only)
+
+The report was hard to read: a cramped header, two squeezed columns, bold paragraphs and internal codes (VENDOR_A,
+AGENT_WEB, NEUTRAL). It now has a headline hero, a sticky toolbar, one column of panels, and a Key findings section of
+six paired-bar comparisons. Every number there is computed from the exported summary; none is typed. Display names
+replace codes (Apollo, CompanyEnrich, web search, model alone; neutral listing, vendor praise, benchmark card; well-known,
+long tail, recently changed). Each option keeps one fixed color everywhere. URL fragment ids (`v`, `m`, `s`, `c`, `x`,
+`p`, `k`, `f`) are unchanged, so existing links still work; `v=findings` is new. No data, grade, test or analysis changed;
+`report_assets/` is outside the code fingerprint.
